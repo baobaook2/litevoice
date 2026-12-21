@@ -31,7 +31,7 @@
       const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
       return `${proto}//${window.location.host}`;
     }
-  return "wss://litevoice.onrender.com";
+    return "wss://litevoice.onrender.com";
   }
 
   function loadSavedRooms() {
@@ -56,12 +56,12 @@
     speakerVol: Number(localStorage.getItem(STORAGE_KEYS.speakerVol) ?? 100),
     mode: localStorage.getItem(STORAGE_KEYS.mode) || "open",
     serverUrl: getDefaultServerUrl(),
-    savedRooms: loadSavedRooms(), // [{ code: "ABCD", title: "..." }]
+    savedRooms: loadSavedRooms(),
 
     ws: null,
     selfId: null,
     roomCode: null,
-    roomType: null, // "temp" | "saved"
+    roomType: null,
     roomTitle: "",
     muted: false,
     deafened: false,
@@ -72,11 +72,17 @@
     audioCtx: null,
     micGainNode: null,
 
+    // Voice P2P Mesh
     members: new Map(),
     peers: new Map(),
     selfAnalyser: null,
     selfDataArray: null,
-    vadTimer: null
+    vadTimer: null,
+
+    // Screen Share P2P riêng biệt (không ảnh hưởng âm thanh gọi thoại, không cần sửa server!)
+    localScreenStream: null,
+    screenPeers: new Map(),     // peerId -> { pc, pendingCandidates }
+    activeScreenSharerId: null  // selfId hoặc peerId đang phát trên khung #screen-video
   };
 
   const $ = (id) => document.getElementById(id);
@@ -163,7 +169,6 @@
     sideWrap.classList.remove("hidden");
 
     for (const r of state.savedRooms) {
-      // Thẻ ở trang chủ
       const card = document.createElement("div");
       card.className = "saved-item";
 
@@ -204,7 +209,6 @@
       card.appendChild(actions);
       wrap.appendChild(card);
 
-      // Mục chuyển nhanh ở sidebar khi đang trong phòng
       const li = document.createElement("li");
       li.className = `sidebar-member clickable${state.roomCode === r.code ? " active-room" : ""}`;
       li.addEventListener("click", () => {
@@ -345,6 +349,10 @@
     $("dock-deafen-btn").classList.toggle("active-off", state.deafened);
     $("dock-deafen-label").textContent = state.deafened ? "Bật loa" : "Tắt loa";
     $("dock-deafen-icon").textContent = state.deafened ? "🔕" : "🎧";
+
+    const isSharing = Boolean(state.localScreenStream);
+    $("dock-share-btn").classList.toggle("active-share", isSharing);
+    $("dock-share-label").textContent = isSharing ? "Dừng share" : "Share màn hình";
   }
 
   function sendWs(payload) {
@@ -438,6 +446,14 @@
 
       const badges = document.createElement("div");
       badges.className = "member-badges";
+      if (state.activeScreenSharerId === m.peerId) {
+        const b = document.createElement("span");
+        b.className = "badge-pill";
+        b.style.background = "rgba(35, 165, 90, 0.28)";
+        b.style.color = "#6be099";
+        b.textContent = "LIVE";
+        badges.appendChild(b);
+      }
       if (m.deafened) {
         const b = document.createElement("span");
         b.className = "badge-pill";
@@ -479,7 +495,7 @@
 
       const spanBadges = document.createElement("span");
       spanBadges.className = "m-badges";
-      spanBadges.textContent = m.deafened ? "🔕" : m.muted ? "🔇" : "";
+      spanBadges.textContent = (state.activeScreenSharerId === m.peerId ? "🖥 " : "") + (m.deafened ? "🔕" : m.muted ? "🔇" : "");
 
       li.appendChild(dotAv);
       li.appendChild(spanName);
@@ -488,6 +504,7 @@
     }
   }
 
+  // ===== VOICE PEER CONNECTION =====
   function createPeerConnection(peerId, isInitiator) {
     if (state.peers.has(peerId)) return state.peers.get(peerId);
 
@@ -544,7 +561,7 @@
     return peerObj;
   }
 
-  async function handleSignal(fromId, data) {
+  async function handleVoiceSignal(fromId, data) {
     let peerObj = state.peers.get(fromId);
     if (!peerObj) peerObj = createPeerConnection(fromId, false);
     const { pc } = peerObj;
@@ -573,17 +590,207 @@
 
   function destroyPeer(peerId) {
     const peerObj = state.peers.get(peerId);
-    if (!peerObj) return;
-    try {
-      peerObj.pc.onicecandidate = null;
-      peerObj.pc.ontrack = null;
-      peerObj.pc.close();
-    } catch {}
-    if (peerObj.audioEl) {
-      peerObj.audioEl.srcObject = null;
-      peerObj.audioEl.remove();
+    if (peerObj) {
+      try {
+        peerObj.pc.onicecandidate = null;
+        peerObj.pc.ontrack = null;
+        peerObj.pc.close();
+      } catch {}
+      if (peerObj.audioEl) {
+        peerObj.audioEl.srcObject = null;
+        peerObj.audioEl.remove();
+      }
+      state.peers.delete(peerId);
     }
-    state.peers.delete(peerId);
+    destroyScreenPeer(peerId);
+    if (state.activeScreenSharerId === peerId) {
+      hideScreenStage();
+    }
+  }
+
+  // ===== SCREEN SHARE (kênh P2P riêng, zero thay đổi bên server Render) =====
+  function showScreenStage(sharerId, stream) {
+    state.activeScreenSharerId = sharerId;
+    const isSelf = sharerId === state.selfId;
+    const member = state.members.get(sharerId);
+    const sharerName = isSelf ? "Bạn" : (member?.name || "Ai đó");
+
+    const videoEl = $("screen-video");
+    videoEl.srcObject = stream;
+    videoEl.muted = isSelf || state.deafened;
+    videoEl.volume = isSelf || state.deafened ? 0 : state.speakerVol / 100;
+    videoEl.play().catch(() => {});
+
+    $("screen-sharer-label").textContent = `🖥 ${sharerName} đang chia sẻ màn hình`;
+    $("screen-stop-btn").classList.toggle("hidden", !isSelf);
+    $("screen-stage").classList.remove("hidden");
+    document.querySelector(".voice-stage").classList.add("has-screen");
+    renderMembers();
+  }
+
+  function hideScreenStage() {
+    const videoEl = $("screen-video");
+    videoEl.srcObject = null;
+    $("screen-stage").classList.add("hidden");
+    $("screen-stop-btn").classList.add("hidden");
+    document.querySelector(".voice-stage").classList.remove("has-screen");
+    state.activeScreenSharerId = null;
+    renderMembers();
+  }
+
+  function createScreenPeer(peerId, isSender) {
+    destroyScreenPeer(peerId);
+    const pc = new RTCPeerConnection(ICE_CONFIG);
+    const sp = { pc, pendingCandidates: [] };
+    state.screenPeers.set(peerId, sp);
+
+    pc.onicecandidate = (e) => {
+      if (e.candidate) {
+        sendWs({
+          type: "signal",
+          targetId: peerId,
+          data: { screen: true, candidate: e.candidate }
+        });
+      }
+    };
+
+    if (isSender && state.localScreenStream) {
+      state.localScreenStream.getTracks().forEach((track) => {
+        pc.addTrack(track, state.localScreenStream);
+      });
+      pc.createOffer()
+        .then((offer) => pc.setLocalDescription(offer).then(() => offer))
+        .then((offer) => sendWs({
+          type: "signal",
+          targetId: peerId,
+          data: { screen: true, sdp: offer }
+        }))
+        .catch(() => {});
+    } else {
+      pc.ontrack = (e) => {
+        const [remoteStream] = e.streams;
+        if (!remoteStream) return;
+        showScreenStage(peerId, remoteStream);
+      };
+    }
+
+    return sp;
+  }
+
+  function destroyScreenPeer(peerId) {
+    const sp = state.screenPeers.get(peerId);
+    if (!sp) return;
+    try {
+      sp.pc.onicecandidate = null;
+      sp.pc.ontrack = null;
+      sp.pc.close();
+    } catch {}
+    state.screenPeers.delete(peerId);
+  }
+
+  async function handleScreenSignal(fromId, data) {
+    if (data.stopped) {
+      destroyScreenPeer(fromId);
+      if (state.activeScreenSharerId === fromId) {
+        hideScreenStage();
+        const m = state.members.get(fromId);
+        showToast(`${m?.name || "Người dùng"} đã dừng chia sẻ màn hình`);
+      }
+      return;
+    }
+
+    let sp = state.screenPeers.get(fromId);
+    if (!sp) sp = createScreenPeer(fromId, false);
+    const { pc } = sp;
+
+    try {
+      if (data.sdp) {
+        await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+        while (sp.pendingCandidates.length) {
+          const c = sp.pendingCandidates.shift();
+          await pc.addIceCandidate(new RTCIceCandidate(c)).catch(() => {});
+        }
+        if (data.sdp.type === "offer") {
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          sendWs({
+            type: "signal",
+            targetId: fromId,
+            data: { screen: true, sdp: answer }
+          });
+        }
+      } else if (data.candidate) {
+        if (pc.remoteDescription && pc.remoteDescription.type) {
+          await pc.addIceCandidate(new RTCIceCandidate(data.candidate)).catch(() => {});
+        } else {
+          sp.pendingCandidates.push(data.candidate);
+        }
+      }
+    } catch {}
+  }
+
+  async function startScreenShare() {
+    if (!state.roomCode) return;
+    if (!navigator.mediaDevices?.getDisplayMedia) {
+      showToast("Thiết bị hoặc trình duyệt này chưa hỗ trợ chia sẻ màn hình.");
+      return;
+    }
+    if (state.localScreenStream) {
+      stopScreenShare();
+      return;
+    }
+
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: { ideal: 30, max: 30 }, width: { max: 1920 }, height: { max: 1080 } },
+        audio: true
+      });
+    } catch {
+      try {
+        stream = await navigator.mediaDevices.getDisplayMedia({
+          video: { frameRate: { ideal: 30, max: 30 } },
+          audio: false
+        });
+      } catch {
+        return; // Người dùng bấm hủy
+      }
+    }
+
+    state.localScreenStream = stream;
+    const videoTrack = stream.getVideoTracks()[0];
+    if (videoTrack) {
+      videoTrack.onended = () => stopScreenShare();
+    }
+
+    showScreenStage(state.selfId, stream);
+    updateControlButtons();
+
+    for (const peerId of state.peers.keys()) {
+      createScreenPeer(peerId, true);
+    }
+  }
+
+  function stopScreenShare(notifyPeers = true) {
+    if (!state.localScreenStream) return;
+
+    state.localScreenStream.getTracks().forEach((t) => {
+      t.onended = null;
+      t.stop();
+    });
+    state.localScreenStream = null;
+
+    for (const peerId of Array.from(state.screenPeers.keys())) {
+      if (notifyPeers) {
+        sendWs({ type: "signal", targetId: peerId, data: { screen: true, stopped: true } });
+      }
+      destroyScreenPeer(peerId);
+    }
+
+    if (state.activeScreenSharerId === state.selfId) {
+      hideScreenStage();
+    }
+    updateControlButtons();
   }
 
   function applySpeakerSettings() {
@@ -593,6 +800,11 @@
       if (state.speakerId && typeof peerObj.audioEl.setSinkId === "function") {
         peerObj.audioEl.setSinkId(state.speakerId).catch(() => {});
       }
+    }
+    const videoEl = $("screen-video");
+    if (state.activeScreenSharerId && state.activeScreenSharerId !== state.selfId) {
+      videoEl.muted = state.deafened;
+      videoEl.volume = state.deafened ? 0 : state.speakerVol / 100;
     }
   }
 
@@ -703,7 +915,8 @@
             break;
 
           case "room-joined": {
-            // Dọn peer cũ nếu đang chuyển trực tiếp từ phòng đã lưu khác
+            stopScreenShare(false);
+            hideScreenStage();
             for (const pid of Array.from(state.peers.keys())) destroyPeer(pid);
             state.members.clear();
 
@@ -768,6 +981,10 @@
             renderMembers();
             appendChatSystem(`${p.name} đã tham gia phòng.`);
             createPeerConnection(p.peerId, false);
+            // Nếu mình đang share màn hình thì gửi luôn cho người mới vào
+            if (state.localScreenStream) {
+              createScreenPeer(p.peerId, true);
+            }
             break;
           }
 
@@ -786,6 +1003,9 @@
               const oldName = m.name;
               m.name = msg.name;
               if (oldName !== msg.name) appendChatSystem(`${oldName} đã đổi tên thành ${msg.name}.`);
+              if (state.activeScreenSharerId === msg.peerId) {
+                $("screen-sharer-label").textContent = `🖥 ${msg.name} đang chia sẻ màn hình`;
+              }
               renderMembers();
             }
             break;
@@ -802,7 +1022,11 @@
           }
 
           case "signal":
-            await handleSignal(msg.fromId, msg.data);
+            if (msg.data && msg.data.screen) {
+              await handleScreenSignal(msg.fromId, msg.data);
+            } else {
+              await handleVoiceSignal(msg.fromId, msg.data);
+            }
             break;
 
           case "chat":
@@ -818,6 +1042,8 @@
 
   function cleanupRoomLocal() {
     stopVadLoop();
+    stopScreenShare(false);
+    hideScreenStage();
     for (const peerId of Array.from(state.peers.keys())) destroyPeer(peerId);
     state.members.clear();
     state.roomCode = null;
@@ -851,6 +1077,7 @@
   }
 
   function leaveRoom() {
+    stopScreenShare(true);
     if (state.roomCode) sendWs({ type: "leave-room" });
     cleanupRoomLocal();
     renderSavedRooms();
@@ -963,6 +1190,15 @@
     showToast("Đã lưu cài đặt");
   }
 
+  function toggleFullscreenScreen() {
+    const el = $("screen-video");
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else if (el.requestFullscreen) {
+      el.requestFullscreen().catch(() => {});
+    }
+  }
+
   function bindEvents() {
     $("onboarding-form").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -1032,6 +1268,11 @@
     $("dock-mute-btn").addEventListener("click", toggleMute);
     $("toggle-deafen-btn").addEventListener("click", toggleDeafen);
     $("dock-deafen-btn").addEventListener("click", toggleDeafen);
+
+    $("dock-share-btn").addEventListener("click", startScreenShare);
+    $("screen-stop-btn").addEventListener("click", () => stopScreenShare(true));
+    $("screen-fullscreen-btn").addEventListener("click", toggleFullscreenScreen);
+    $("screen-video").addEventListener("dblclick", toggleFullscreenScreen);
 
     $("leave-room-btn").addEventListener("click", leaveRoom);
     $("dock-leave-btn").addEventListener("click", leaveRoom);

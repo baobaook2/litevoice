@@ -156,6 +156,18 @@
         </div>
       </header>
 
+      <!-- Khu vực hiển thị màn hình chia sẻ (chỉ hiện khi có người share để tiết kiệm RAM) -->
+      <div id="screen-stage" class="screen-stage hidden">
+        <div class="screen-stage-bar">
+          <span id="screen-sharer-label">🖥 Đang chia sẻ màn hình</span>
+          <div class="screen-stage-btns">
+            <button id="screen-fullscreen-btn" class="btn btn-secondary btn-xs" title="Phóng to toàn màn hình">Toàn màn hình</button>
+            <button id="screen-stop-btn" class="btn btn-danger btn-xs hidden">Dừng chia sẻ</button>
+          </div>
+        </div>
+        <video id="screen-video" class="screen-video" autoplay playsinline></video>
+      </div>
+
       <div id="members-grid" class="members-grid"></div>
 
       <div class="stage-dock">
@@ -166,6 +178,10 @@
         <button id="dock-deafen-btn" class="dock-btn" title="Bật/Tắt Loa">
           <span class="dock-icon" id="dock-deafen-icon">🎧</span>
           <span id="dock-deafen-label">Tắt loa</span>
+        </button>
+        <button id="dock-share-btn" class="dock-btn" title="Chia sẻ màn hình">
+          <span class="dock-icon" id="dock-share-icon">🖥</span>
+          <span id="dock-share-label">Share màn hình</span>
         </button>
         <button id="dock-settings-btn" class="dock-btn" title="Cài đặt">
           <span class="dock-icon">⚙</span>
@@ -235,8 +251,8 @@
 
         <div class="field">
           <label for="setting-server">Địa chỉ Signaling Server</label>
-          <input id="setting-server" type="text" placeholder="ws://localhost:8080" />
-          <small class="muted">Mặc định <code>ws://localhost:8080</code>. Khi gửi cho bạn bè dùng qua mạng, đổi sang <code>wss://...</code></small>
+          <input id="setting-server" type="text" placeholder="wss://litevoice.onrender.com" />
+          <small class="muted">Mặc định đã trỏ sẵn về server <code>wss://litevoice.onrender.com</code>.</small>
         </div>
 
         <div class="modal-actions">
