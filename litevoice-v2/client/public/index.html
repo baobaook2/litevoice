@@ -11,16 +11,26 @@
   <!-- Màn hình 1: Đặt tên lần đầu -->
   <section id="view-onboarding" class="screen hidden">
     <div class="card center-card">
-      <div class="brand-badge">
-        <span class="brand-dot"></span>
-        <span>LiteVoice</span>
+      <div class="brand-hero">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" x2="12" y1="19" y2="22"/>
+          </svg>
+        </div>
+        <span class="brand-wordmark">LiteVoice</span>
       </div>
-      <h1>Chào mừng bạn!</h1>
-      <p class="muted">Đặt tên hiển thị để bắt đầu gọi thoại. Bạn có thể đổi lại bất cứ lúc nào trong Cài đặt.</p>
+      <div class="onboarding-copy">
+        <h1>Chào mừng bạn</h1>
+        <p class="muted">Đặt tên hiển thị để bắt đầu trò chuyện. Bạn có thể đổi lại bất cứ lúc nào trong Cài đặt.</p>
+      </div>
       <form id="onboarding-form" class="stack">
-        <label for="onboarding-name">Tên hiển thị</label>
-        <input id="onboarding-name" type="text" maxlength="32" placeholder="Ví dụ: Minh" autocomplete="off" required />
-        <button type="submit" class="btn btn-primary">Bắt đầu</button>
+        <div class="field">
+          <label for="onboarding-name">Tên hiển thị</label>
+          <input id="onboarding-name" type="text" maxlength="32" placeholder="Ví dụ: Minh" autocomplete="off" required />
+        </div>
+        <button type="submit" class="btn btn-primary btn-lg">Bắt đầu</button>
       </form>
     </div>
   </section>
@@ -29,23 +39,39 @@
   <section id="view-home" class="screen hidden">
     <header class="home-topbar">
       <div class="brand-badge">
-        <span class="brand-dot"></span>
+        <span class="brand-icon-sm" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+          </svg>
+        </span>
         <span>LiteVoice</span>
       </div>
-      <div class="home-user">
+
+      <div class="home-user-pill">
         <span id="home-user-avatar" class="avatar-xs">?</span>
-        <span id="home-user-name"></span>
-        <button id="home-settings-btn" class="icon-btn" title="Cài đặt" aria-label="Cài đặt">⚙</button>
+        <span id="home-user-name" class="home-user-name"></span>
+        <button id="home-settings-btn" class="icon-btn-flat" title="Cài đặt" aria-label="Cài đặt">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+          </svg>
+        </button>
       </div>
     </header>
 
     <main class="home-main">
+      <div class="home-intro">
+        <h1>Phòng thoại nhóm siêu nhẹ</h1>
+        <p class="muted">Tạo phòng cố định để lưu lâu dài, mở phòng tạm gọi nhanh hoặc nhập mã để tham gia ngay.</p>
+      </div>
+
       <div class="home-grid-3">
-        <div class="card action-card">
-          <div>
+        <div class="card action-card card-accent-indigo">
+          <div class="action-card-top">
             <span class="tag-pill tag-saved">LƯU VĨNH VIỄN</span>
             <h2>Tạo phòng cố định</h2>
-            <p class="muted">Giống server Discord: tạo 1 lần sẽ lưu luôn trong danh sách. Bạn bè vào bằng mã <strong>4 chữ cái</strong>.</p>
+            <p class="muted">Như một server Discord thu nhỏ: lưu sẵn trong danh sách, bạn bè vào bằng mã <strong>4 chữ cái</strong>.</p>
           </div>
           <form id="create-saved-form" class="stack-sm">
             <input id="saved-room-title" type="text" maxlength="40" placeholder="Tên phòng (VD: Hội chơi game)" autocomplete="off" required />
@@ -53,20 +79,20 @@
           </form>
         </div>
 
-        <div class="card action-card">
-          <div>
+        <div class="card action-card card-accent-slate">
+          <div class="action-card-top">
             <span class="tag-pill tag-temp">TỰ XÓA KHI TRỐNG</span>
             <h2>Tạo phòng tạm</h2>
-            <p class="muted">Gọi nhanh không lưu lại. Server cấp ngẫu nhiên mã <strong>6 chữ số</strong>, tự xóa khi mọi người rời đi.</p>
+            <p class="muted">Gọi nhanh không lưu lại. Hệ thống cấp mã <strong>6 chữ số</strong>, tự dọn khi mọi người rời phòng.</p>
           </div>
           <button id="create-temp-btn" class="btn btn-secondary btn-lg">Tạo phòng tạm</button>
         </div>
 
-        <div class="card action-card">
-          <div>
+        <div class="card action-card card-accent-green">
+          <div class="action-card-top">
             <span class="tag-pill tag-join">THAM GIA</span>
             <h2>Vào phòng bằng mã</h2>
-            <p class="muted">Nhập mã <strong>4 chữ cái</strong> (phòng cố định) hoặc <strong>6 chữ số</strong> (phòng tạm).</p>
+            <p class="muted">Nhập mã <strong>4 chữ cái</strong> (cố định) hoặc <strong>6 chữ số</strong> (tạm) để kết nối.</p>
           </div>
           <form id="join-room-form" class="stack-sm">
             <input
@@ -83,16 +109,18 @@
         </div>
       </div>
 
-      <!-- Danh sách phòng cố định đã lưu -->
       <section class="saved-section">
         <div class="saved-header">
-          <h3>📌 Phòng đã lưu của bạn (<span id="saved-count">0</span>)</h3>
+          <h3>Phòng đã lưu <span id="saved-count" class="count-chip">0</span></h3>
         </div>
         <div id="saved-rooms-list" class="saved-list"></div>
       </section>
 
       <p id="home-error" class="error-banner hidden" role="alert"></p>
-      <p id="home-status" class="status-hint">Server: <span id="home-server-label"></span></p>
+      <p id="home-status" class="status-hint">
+        <span class="status-dot-sm"></span>
+        <span id="home-server-label"></span>
+      </p>
     </main>
   </section>
 
@@ -101,9 +129,7 @@
     <aside class="sidebar">
       <div class="sidebar-header">
         <div class="room-code-box">
-          <div class="room-meta-row">
-            <span id="room-type-label" class="label-sm">PHÒNG TẠM</span>
-          </div>
+          <span id="room-type-label" class="label-sm">PHÒNG TẠM</span>
           <div id="room-title-text" class="room-title-sidebar">Phòng thoại</div>
           <div class="room-code-row">
             <strong id="room-code-text" class="room-code-val">000000</strong>
@@ -113,11 +139,19 @@
       </div>
 
       <div class="sidebar-channels">
-        <div class="channel-title">🔊 PHÒNG THOẠI (<span id="member-count">1</span>)</div>
+        <div class="channel-title">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          </svg>
+          <span>THÀNH VIÊN (<span id="member-count">1</span>)</span>
+        </div>
         <ul id="sidebar-member-list" class="sidebar-members"></ul>
 
         <div id="sidebar-saved-wrap" class="sidebar-saved-wrap hidden">
-          <div class="channel-title" style="margin-top:16px;">📌 PHÒNG ĐÃ LƯU</div>
+          <div class="channel-title" style="margin-top:18px;">
+            <span>PHÒNG ĐÃ LƯU</span>
+          </div>
           <ul id="sidebar-saved-list" class="sidebar-members"></ul>
         </div>
       </div>
@@ -136,9 +170,38 @@
             </div>
           </div>
           <div class="quick-btns">
-            <button id="toggle-mute-btn" class="ctrl-btn" title="Bật/Tắt Micro">🎤</button>
-            <button id="toggle-deafen-btn" class="ctrl-btn" title="Bật/Tắt Loa">🎧</button>
-            <button id="room-settings-btn" class="ctrl-btn" title="Cài đặt">⚙</button>
+            <button id="toggle-mute-btn" class="ctrl-btn" title="Bật/Tắt Micro" aria-label="Bật/Tắt Micro">
+              <svg class="ic-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                <line x1="12" x2="12" y1="19" y2="22"/>
+              </svg>
+              <svg class="ic-off" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="2" x2="22" y1="2" y2="22"/>
+                <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/>
+                <path d="M5 10v2a7 7 0 0 0 12 5"/>
+                <path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/>
+                <path d="M9 9v3a3 3 0 0 0 5.12 2.12"/>
+                <line x1="12" x2="12" y1="19" y2="22"/>
+              </svg>
+            </button>
+            <button id="toggle-deafen-btn" class="ctrl-btn" title="Bật/Tắt Loa" aria-label="Bật/Tắt Loa">
+              <svg class="ic-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>
+              </svg>
+              <svg class="ic-off" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="2" x2="22" y1="2" y2="22"/>
+                <path d="M21 14v-2a9 9 0 0 0-13.5-7.8"/>
+                <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7c0-1.15.22-2.25.61-3.26"/>
+                <path d="M16 16a2 2 0 0 1 2-2h3v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2"/>
+              </svg>
+            </button>
+            <button id="room-settings-btn" class="ctrl-btn" title="Cài đặt" aria-label="Cài đặt">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+              </svg>
+            </button>
           </div>
         </div>
       </div>
@@ -147,19 +210,19 @@
     <main class="voice-stage">
       <header class="stage-header">
         <div class="stage-title">
-          <span id="stage-room-name">🔊 Phòng thoại</span>
-          <span class="pill-code" id="stage-code-pill">#000000</span>
+          <span id="stage-room-name" class="stage-room-text">Phòng thoại</span>
+          <button id="stage-code-pill" class="pill-code" title="Nhấn để copy mã phòng">#000000</button>
         </div>
         <div class="stage-actions">
           <button id="toggle-chat-btn" class="btn btn-secondary btn-sm">Chat</button>
-          <button id="leave-room-btn" class="btn btn-danger btn-sm">Rời phòng</button>
+          <button id="leave-room-btn" class="btn btn-danger btn-sm">Rời</button>
         </div>
       </header>
 
-      <!-- Khu vực hiển thị màn hình chia sẻ (chỉ hiện khi có người share để tiết kiệm RAM) -->
+      <!-- Khung chia sẻ màn hình (chỉ hiện khi đang share) -->
       <div id="screen-stage" class="screen-stage hidden">
         <div class="screen-stage-bar">
-          <span id="screen-sharer-label">🖥 Đang chia sẻ màn hình</span>
+          <span id="screen-sharer-label" class="screen-sharer-text">Đang chia sẻ màn hình</span>
           <div class="screen-stage-btns">
             <button id="screen-fullscreen-btn" class="btn btn-secondary btn-xs" title="Phóng to toàn màn hình">Toàn màn hình</button>
             <button id="screen-stop-btn" class="btn btn-danger btn-xs hidden">Dừng chia sẻ</button>
@@ -170,38 +233,91 @@
 
       <div id="members-grid" class="members-grid"></div>
 
-      <div class="stage-dock">
-        <button id="dock-mute-btn" class="dock-btn" title="Bật/Tắt Micro">
-          <span class="dock-icon" id="dock-mute-icon">🎤</span>
-          <span id="dock-mute-label">Tắt mic</span>
-        </button>
-        <button id="dock-deafen-btn" class="dock-btn" title="Bật/Tắt Loa">
-          <span class="dock-icon" id="dock-deafen-icon">🎧</span>
-          <span id="dock-deafen-label">Tắt loa</span>
-        </button>
-        <button id="dock-share-btn" class="dock-btn" title="Chia sẻ màn hình">
-          <span class="dock-icon" id="dock-share-icon">🖥</span>
-          <span id="dock-share-label">Share màn hình</span>
-        </button>
-        <button id="dock-settings-btn" class="dock-btn" title="Cài đặt">
-          <span class="dock-icon">⚙</span>
-          <span>Cài đặt</span>
-        </button>
-        <button id="dock-leave-btn" class="dock-btn dock-danger" title="Rời phòng">
-          <span class="dock-icon">🚪</span>
-          <span>Rời phòng</span>
-        </button>
+      <div class="stage-dock-wrap">
+        <div class="stage-dock">
+          <button id="dock-mute-btn" class="dock-btn" title="Bật/Tắt Micro">
+            <span class="dock-icon" id="dock-mute-icon">
+              <svg class="ic-on" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                <line x1="12" x2="12" y1="19" y2="22"/>
+              </svg>
+              <svg class="ic-off" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="2" x2="22" y1="2" y2="22"/>
+                <path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/>
+                <path d="M5 10v2a7 7 0 0 0 12 5"/>
+                <path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/>
+                <path d="M9 9v3a3 3 0 0 0 5.12 2.12"/>
+                <line x1="12" x2="12" y1="19" y2="22"/>
+              </svg>
+            </span>
+            <span id="dock-mute-label" class="dock-label">Tắt mic</span>
+          </button>
+
+          <button id="dock-deafen-btn" class="dock-btn" title="Bật/Tắt Loa">
+            <span class="dock-icon" id="dock-deafen-icon">
+              <svg class="ic-on" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>
+              </svg>
+              <svg class="ic-off" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="2" x2="22" y1="2" y2="22"/>
+                <path d="M21 14v-2a9 9 0 0 0-13.5-7.8"/>
+                <path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7c0-1.15.22-2.25.61-3.26"/>
+                <path d="M16 16a2 2 0 0 1 2-2h3v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2"/>
+              </svg>
+            </span>
+            <span id="dock-deafen-label" class="dock-label">Tắt loa</span>
+          </button>
+
+          <button id="dock-share-btn" class="dock-btn" title="Chia sẻ màn hình">
+            <span class="dock-icon" id="dock-share-icon">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="20" height="14" x="2" y="3" rx="2"/>
+                <line x1="8" x2="16" y1="21" y2="21"/>
+                <line x1="12" x2="12" y1="17" y2="21"/>
+              </svg>
+            </span>
+            <span id="dock-share-label" class="dock-label">Share</span>
+          </button>
+
+          <button id="dock-settings-btn" class="dock-btn" title="Cài đặt">
+            <span class="dock-icon">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
+              </svg>
+            </span>
+            <span class="dock-label">Cài đặt</span>
+          </button>
+
+          <button id="dock-leave-btn" class="dock-btn dock-danger" title="Rời phòng">
+            <span class="dock-icon">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                <polyline points="16 17 21 12 16 7"/>
+                <line x1="21" x2="9" y1="12" y2="12"/>
+              </svg>
+            </span>
+            <span class="dock-label">Rời phòng</span>
+          </button>
+        </div>
       </div>
     </main>
 
     <aside id="chat-panel" class="chat-panel">
       <div class="chat-header">
-        <span># Trò chuyện nhanh</span>
+        <span class="chat-hash">#</span>
+        <span>Trò chuyện nhanh</span>
       </div>
       <div id="chat-messages" class="chat-messages"></div>
       <form id="chat-form" class="chat-form">
-        <input id="chat-input" type="text" maxlength="1000" placeholder="Nhắn tin trong phòng..." autocomplete="off" />
-        <button type="submit" class="btn btn-primary btn-sm">Gửi</button>
+        <input id="chat-input" type="text" maxlength="1000" placeholder="Nhắn tin..." autocomplete="off" />
+        <button type="submit" class="btn btn-primary btn-send" aria-label="Gửi">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="22" x2="11" y1="2" y2="13"/>
+            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
       </form>
     </aside>
   </section>
@@ -211,7 +327,12 @@
     <div class="modal-card">
       <div class="modal-header">
         <h2 id="settings-title">Cài đặt</h2>
-        <button id="close-settings-btn" class="icon-btn" aria-label="Đóng">✕</button>
+        <button id="close-settings-btn" class="icon-btn-flat" aria-label="Đóng">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" x2="6" y1="6" y2="18"/>
+            <line x1="6" x2="18" y1="6" y2="18"/>
+          </svg>
+        </button>
       </div>
 
       <form id="settings-form" class="stack">
@@ -232,12 +353,18 @@
         </div>
 
         <div class="field">
-          <label for="setting-mic-vol">Âm lượng Micro: <span id="setting-mic-vol-val">100%</span></label>
+          <div class="label-row">
+            <label for="setting-mic-vol">Âm lượng Micro</label>
+            <span id="setting-mic-vol-val" class="val-pill">100%</span>
+          </div>
           <input id="setting-mic-vol" type="range" min="0" max="200" step="5" value="100" />
         </div>
 
         <div class="field">
-          <label for="setting-spk-vol">Âm lượng Loa: <span id="setting-spk-vol-val">100%</span></label>
+          <div class="label-row">
+            <label for="setting-spk-vol">Âm lượng Loa</label>
+            <span id="setting-spk-vol-val" class="val-pill">100%</span>
+          </div>
           <input id="setting-spk-vol" type="range" min="0" max="100" step="5" value="100" />
         </div>
 

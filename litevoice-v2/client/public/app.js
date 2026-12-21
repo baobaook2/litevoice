@@ -72,17 +72,15 @@
     audioCtx: null,
     micGainNode: null,
 
-    // Voice P2P Mesh
     members: new Map(),
     peers: new Map(),
     selfAnalyser: null,
     selfDataArray: null,
     vadTimer: null,
 
-    // Screen Share P2P riêng biệt (không ảnh hưởng âm thanh gọi thoại, không cần sửa server!)
     localScreenStream: null,
-    screenPeers: new Map(),     // peerId -> { pc, pendingCandidates }
-    activeScreenSharerId: null  // selfId hoặc peerId đang phát trên khung #screen-video
+    screenPeers: new Map(),
+    activeScreenSharerId: null
   };
 
   const $ = (id) => document.getElementById(id);
@@ -105,7 +103,7 @@
     el.textContent = text;
     el.classList.remove("hidden");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.add("hidden"), 2300);
+    toastTimer = setTimeout(() => el.classList.add("hidden"), 2200);
   }
 
   function avatarColor(seed) {
@@ -160,7 +158,7 @@
     if (state.savedRooms.length === 0) {
       const empty = document.createElement("div");
       empty.className = "saved-empty";
-      empty.textContent = "Chưa có phòng cố định nào. Hãy tạo phòng mới hoặc tham gia bằng mã 4 chữ cái để tự động ghim vào đây.";
+      empty.textContent = "Chưa có phòng cố định nào. Hãy tạo phòng mới hoặc tham gia bằng mã 4 chữ cái để ghim vào đây.";
       wrap.appendChild(empty);
       sideWrap.classList.add("hidden");
       return;
@@ -197,10 +195,10 @@
       const rmBtn = document.createElement("button");
       rmBtn.className = "btn btn-secondary btn-xs";
       rmBtn.title = "Gỡ khỏi danh sách đã lưu trên máy này";
-      rmBtn.textContent = "✕";
+      rmBtn.textContent = "Gỡ";
       rmBtn.addEventListener("click", () => {
         removeSavedRoomLocal(r.code);
-        showToast(`Đã gỡ phòng ${r.code} khỏi máy`);
+        showToast(`Đã gỡ phòng ${r.code}`);
       });
 
       actions.appendChild(joinBtn);
@@ -343,16 +341,14 @@
     $("toggle-mute-btn").classList.toggle("active-off", micOff);
     $("dock-mute-btn").classList.toggle("active-off", micOff);
     $("dock-mute-label").textContent = micOff ? "Bật mic" : "Tắt mic";
-    $("dock-mute-icon").textContent = micOff ? "🔇" : "🎤";
 
     $("toggle-deafen-btn").classList.toggle("active-off", state.deafened);
     $("dock-deafen-btn").classList.toggle("active-off", state.deafened);
     $("dock-deafen-label").textContent = state.deafened ? "Bật loa" : "Tắt loa";
-    $("dock-deafen-icon").textContent = state.deafened ? "🔕" : "🎧";
 
     const isSharing = Boolean(state.localScreenStream);
     $("dock-share-btn").classList.toggle("active-share", isSharing);
-    $("dock-share-label").textContent = isSharing ? "Dừng share" : "Share màn hình";
+    $("dock-share-label").textContent = isSharing ? "Dừng share" : "Share";
   }
 
   function sendWs(payload) {
@@ -495,7 +491,11 @@
 
       const spanBadges = document.createElement("span");
       spanBadges.className = "m-badges";
-      spanBadges.textContent = (state.activeScreenSharerId === m.peerId ? "🖥 " : "") + (m.deafened ? "🔕" : m.muted ? "🔇" : "");
+      const tags = [];
+      if (state.activeScreenSharerId === m.peerId) tags.push("LIVE");
+      if (m.deafened) tags.push("Loa tắt");
+      else if (m.muted) tags.push("Mute");
+      spanBadges.textContent = tags.join(" · ");
 
       li.appendChild(dotAv);
       li.appendChild(spanName);
@@ -504,7 +504,6 @@
     }
   }
 
-  // ===== VOICE PEER CONNECTION =====
   function createPeerConnection(peerId, isInitiator) {
     if (state.peers.has(peerId)) return state.peers.get(peerId);
 
@@ -608,7 +607,6 @@
     }
   }
 
-  // ===== SCREEN SHARE (kênh P2P riêng, zero thay đổi bên server Render) =====
   function showScreenStage(sharerId, stream) {
     state.activeScreenSharerId = sharerId;
     const isSelf = sharerId === state.selfId;
@@ -621,7 +619,7 @@
     videoEl.volume = isSelf || state.deafened ? 0 : state.speakerVol / 100;
     videoEl.play().catch(() => {});
 
-    $("screen-sharer-label").textContent = `🖥 ${sharerName} đang chia sẻ màn hình`;
+    $("screen-sharer-label").textContent = `${sharerName} đang chia sẻ màn hình`;
     $("screen-stop-btn").classList.toggle("hidden", !isSelf);
     $("screen-stage").classList.remove("hidden");
     document.querySelector(".voice-stage").classList.add("has-screen");
@@ -753,7 +751,7 @@
           audio: false
         });
       } catch {
-        return; // Người dùng bấm hủy
+        return;
       }
     }
 
@@ -944,7 +942,7 @@
             $("room-type-label").textContent = state.roomType === "saved" ? "PHÒNG CỐ ĐỊNH (ĐÃ LƯU)" : "PHÒNG TẠM";
             $("room-title-text").textContent = state.roomTitle;
             $("room-code-text").textContent = state.roomCode;
-            $("stage-room-name").textContent = `🔊 ${state.roomTitle}`;
+            $("stage-room-name").textContent = state.roomTitle;
             $("stage-code-pill").textContent = state.roomCode;
             $("chat-messages").innerHTML = "";
             appendChatSystem(
@@ -981,7 +979,6 @@
             renderMembers();
             appendChatSystem(`${p.name} đã tham gia phòng.`);
             createPeerConnection(p.peerId, false);
-            // Nếu mình đang share màn hình thì gửi luôn cho người mới vào
             if (state.localScreenStream) {
               createScreenPeer(p.peerId, true);
             }
@@ -1004,7 +1001,7 @@
               m.name = msg.name;
               if (oldName !== msg.name) appendChatSystem(`${oldName} đã đổi tên thành ${msg.name}.`);
               if (state.activeScreenSharerId === msg.peerId) {
-                $("screen-sharer-label").textContent = `🖥 ${msg.name} đang chia sẻ màn hình`;
+                $("screen-sharer-label").textContent = `${msg.name} đang chia sẻ màn hình`;
               }
               renderMembers();
             }
@@ -1199,6 +1196,16 @@
     }
   }
 
+  async function copyCurrentRoomCode() {
+    if (!state.roomCode) return;
+    try {
+      await navigator.clipboard.writeText(state.roomCode);
+      showToast(`Đã copy mã phòng: ${state.roomCode}`);
+    } catch {
+      showToast(`Mã phòng: ${state.roomCode}`);
+    }
+  }
+
   function bindEvents() {
     $("onboarding-form").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -1237,15 +1244,8 @@
       enterRoomFlow({ type: "join-room", roomCode: code });
     });
 
-    $("copy-code-btn").addEventListener("click", async () => {
-      if (!state.roomCode) return;
-      try {
-        await navigator.clipboard.writeText(state.roomCode);
-        showToast(`Đã copy mã phòng: ${state.roomCode}`);
-      } catch {
-        showToast(`Mã phòng: ${state.roomCode}`);
-      }
-    });
+    $("copy-code-btn").addEventListener("click", copyCurrentRoomCode);
+    $("stage-code-pill").addEventListener("click", copyCurrentRoomCode);
 
     const toggleMute = () => {
       state.muted = !state.muted;
