@@ -1,0 +1,12 @@
+{
+  "name": "litevoice-server",
+  "version": "2.0.0",
+  "description": "Minimal WebSocket signaling server for LiteVoice (supports temporary 6-digit rooms & persistent 4-letter rooms)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LiteVoice</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Màn hình 1: Đặt tên lần đầu -->
+  <section id="view-onboarding" class="screen hidden">
+    <div class="card center-card">
+      <div class="brand-badge">
+        <span class="brand-dot"></span>
+        <span>LiteVoice</span>
+      </div>
+      <h1>Chào mừng bạn!</h1>
+      <p class="muted">Đặt tên hiển thị để bắt đầu gọi thoại. Bạn có thể đổi lại bất cứ lúc nào trong Cài đặt.</p>
+      <form id="onboarding-form" class="stack">
+        <label for="onboarding-name">Tên hiển thị</label>
+        <input id="onboarding-name" type="text" maxlength="32" placeholder="Ví dụ: Minh" autocomplete="off" required />
+        <button type="submit" class="btn btn-primary">Bắt đầu</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Màn hình 2: Trang chủ -->
+  <section id="view-home" class="screen hidden">
+    <header class="home-topbar">
+      <div class="brand-badge">
+        <span class="brand-dot"></span>
+        <span>LiteVoice</span>
+      </div>
+      <div class="home-user">
+        <span id="home-user-avatar" class="avatar-xs">?</span>
+        <span id="home-user-name"></span>
+        <button id="home-settings-btn" class="icon-btn" title="Cài đặt" aria-label="Cài đặt">⚙</button>
+      </div>
+    </header>
+
+    <main class="home-main">
+      <div class="home-grid-3">
+        <div class="card action-card">
+          <div>
+            <span class="tag-pill tag-saved">LƯU VĨNH VIỄN</span>
+            <h2>Tạo phòng cố định</h2>
+            <p class="muted">Giống server Discord: tạo 1 lần sẽ lưu luôn trong danh sách. Bạn bè vào bằng mã <strong>4 chữ cái</strong>.</p>
+          </div>
+          <form id="create-saved-form" class="stack-sm">
+            <input id="saved-room-title" type="text" maxlength="40" placeholder="Tên phòng (VD: Hội chơi game)" autocomplete="off" required />
+            <button id="create-saved-btn" type="submit" class="btn btn-primary btn-lg">Tạo &amp; lưu phòng</button>
+          </form>
+        </div>
+
+        <div class="card action-card">
+          <div>
+            <span class="tag-pill tag-temp">TỰ XÓA KHI TRỐNG</span>
+            <h2>Tạo phòng tạm</h2>
+            <p class="muted">Gọi nhanh không lưu lại. Server cấp ngẫu nhiên mã <strong>6 chữ số</strong>, tự xóa khi mọi người rời đi.</p>
+          </div>
+          <button id="create-temp-btn" class="btn btn-secondary btn-lg">Tạo phòng tạm</button>
+        </div>
+
+        <div class="card action-card">
+          <div>
+            <span class="tag-pill tag-join">THAM GIA</span>
+            <h2>Vào phòng bằng mã</h2>
+            <p class="muted">Nhập mã <strong>4 chữ cái</strong> (phòng cố định) hoặc <strong>6 chữ số</strong> (phòng tạm).</p>
+          </div>
+          <form id="join-room-form" class="stack-sm">
+            <input
+              id="join-code-input"
+              type="text"
+              maxlength="6"
+              placeholder="ABCD / 123456"
+              class="code-input"
+              autocomplete="off"
+              required
+            />
+            <button id="join-room-btn" type="submit" class="btn btn-success btn-lg">Vào phòng</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Danh sách phòng cố định đã lưu -->
+      <section class="saved-section">
+        <div class="saved-header">
+          <h3>📌 Phòng đã lưu của bạn (<span id="saved-count">0</span>)</h3>
+        </div>
+        <div id="saved-rooms-list" class="saved-list"></div>
+      </section>
+
+      <p id="home-error" class="error-banner hidden" role="alert"></p>
+      <p id="home-status" class="status-hint">Server: <span id="home-server-label"></span></p>
+    </main>
+  </section>
+
+  <!-- Màn hình 3: Phòng Voice kiểu Discord -->
+  <section id="view-room" class="screen room-layout hidden">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="room-code-box">
+          <div class="room-meta-row">
+            <span id="room-type-label" class="label-sm">PHÒNG TẠM</span>
+          </div>
+          <div id="room-title-text" class="room-title-sidebar">Phòng thoại</div>
+          <div class="room-code-row">
+            <strong id="room-code-text" class="room-code-val">000000</strong>
+            <button id="copy-code-btn" class="btn btn-secondary btn-xs" title="Sao chép mã phòng">Copy mã</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-channels">
+        <div class="channel-title">🔊 PHÒNG THOẠI (<span id="member-count">1</span>)</div>
+        <ul id="sidebar-member-list" class="sidebar-members"></ul>
+
+        <div id="sidebar-saved-wrap" class="sidebar-saved-wrap hidden">
+          <div class="channel-title" style="margin-top:16px;">📌 PHÒNG ĐÃ LƯU</div>
+          <ul id="sidebar-saved-list" class="sidebar-members"></ul>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="connection-pill">
+          <span id="conn-dot" class="conn-dot"></span>
+          <span id="conn-text">Đã kết nối thoại</span>
+        </div>
+        <div class="user-panel">
+          <div class="user-meta">
+            <span id="room-self-avatar" class="avatar-sm">?</span>
+            <div class="user-name-wrap">
+              <div id="room-self-name" class="user-name-txt"></div>
+              <div id="room-self-sub" class="user-sub-txt">Mở mic tự do</div>
+            </div>
+          </div>
+          <div class="quick-btns">
+            <button id="toggle-mute-btn" class="ctrl-btn" title="Bật/Tắt Micro">🎤</button>
+            <button id="toggle-deafen-btn" class="ctrl-btn" title="Bật/Tắt Loa">🎧</button>
+            <button id="room-settings-btn" class="ctrl-btn" title="Cài đặt">⚙</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="voice-stage">
+      <header class="stage-header">
+        <div class="stage-title">
+          <span id="stage-room-name">🔊 Phòng thoại</span>
+          <span class="pill-code" id="stage-code-pill">#000000</span>
+        </div>
+        <div class="stage-actions">
+          <button id="toggle-chat-btn" class="btn btn-secondary btn-sm">Chat</button>
+          <button id="leave-room-btn" class="btn btn-danger btn-sm">Rời phòng</button>
+        </div>
+      </header>
+
+      <div id="members-grid" class="members-grid"></div>
+
+      <div class="stage-dock">
+        <button id="dock-mute-btn" class="dock-btn" title="Bật/Tắt Micro">
+          <span class="dock-icon" id="dock-mute-icon">🎤</span>
+          <span id="dock-mute-label">Tắt mic</span>
+        </button>
+        <button id="dock-deafen-btn" class="dock-btn" title="Bật/Tắt Loa">
+          <span class="dock-icon" id="dock-deafen-icon">🎧</span>
+          <span id="dock-deafen-label">Tắt loa</span>
+        </button>
+        <button id="dock-settings-btn" class="dock-btn" title="Cài đặt">
+          <span class="dock-icon">⚙</span>
+          <span>Cài đặt</span>
+        </button>
+        <button id="dock-leave-btn" class="dock-btn dock-danger" title="Rời phòng">
+          <span class="dock-icon">🚪</span>
+          <span>Rời phòng</span>
+        </button>
+      </div>
+    </main>
+
+    <aside id="chat-panel" class="chat-panel">
+      <div class="chat-header">
+        <span># Trò chuyện nhanh</span>
+      </div>
+      <div id="chat-messages" class="chat-messages"></div>
+      <form id="chat-form" class="chat-form">
+        <input id="chat-input" type="text" maxlength="1000" placeholder="Nhắn tin trong phòng..." autocomplete="off" />
+        <button type="submit" class="btn btn-primary btn-sm">Gửi</button>
+      </form>
+    </aside>
+  </section>
+
+  <!-- Modal Cài đặt -->
+  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settings-title">Cài đặt</h2>
+        <button id="close-settings-btn" class="icon-btn" aria-label="Đóng">✕</button>
+      </div>
+
+      <form id="settings-form" class="stack">
+        <div class="field">
+          <label for="setting-name">Tên hiển thị</label>
+          <input id="setting-name" type="text" maxlength="32" required />
+        </div>
+
+        <div class="field">
+          <label for="setting-mic">Thiết bị Micro</label>
+          <select id="setting-mic"></select>
+        </div>
+
+        <div class="field">
+          <label for="setting-speaker">Thiết bị Loa đầu ra</label>
+          <select id="setting-speaker"></select>
+          <small id="speaker-hint" class="muted hidden">WebView/trình duyệt này chưa hỗ trợ đổi loa trực tiếp; hệ thống sẽ dùng thiết bị mặc định.</small>
+        </div>
+
+        <div class="field">
+          <label for="setting-mic-vol">Âm lượng Micro: <span id="setting-mic-vol-val">100%</span></label>
+          <input id="setting-mic-vol" type="range" min="0" max="200" step="5" value="100" />
+        </div>
+
+        <div class="field">
+          <label for="setting-spk-vol">Âm lượng Loa: <span id="setting-spk-vol-val">100%</span></label>
+          <input id="setting-spk-vol" type="range" min="0" max="100" step="5" value="100" />
+        </div>
+
+        <div class="field">
+          <label for="setting-mode">Chế độ nói</label>
+          <select id="setting-mode">
+            <option value="open">Mở mic tự do (Voice Activity)</option>
+            <option value="ptt">Nhấn để nói (Push-to-Talk - giữ phím Space)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="setting-server">Địa chỉ Signaling Server</label>
+          <input id="setting-server" type="text" placeholder="ws://localhost:8080" />
+          <small class="muted">Mặc định <code>ws://localhost:8080</code>. Khi gửi cho bạn bè dùng qua mạng, đổi sang <code>wss://...</code></small>
+        </div>
+
+        <div class="modal-actions">
+          <button type="button" id="cancel-settings-btn" class="btn btn-secondary">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu cài đặt</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="remote-audios" class="sr-only"></div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "name": "LiteVoice",
+  "short_name": "LiteVoice",
+  "description": "Gọi thoại nhóm kiểu Discord siêu nhẹ, hỗ trợ phòng tạm 6 số và phòng cố định 4 chữ cái",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#1e1f22",
+  "theme_color": "#1e1f22"
+}
