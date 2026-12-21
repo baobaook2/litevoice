@@ -24,6 +24,24 @@ jobs:
         working-directory: litevoice-v2/client
         run: npm install
 
+      - name: Generate app icon automatically
+        working-directory: litevoice-v2/client
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          $bmp = New-Object System.Drawing.Bitmap 512, 512
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.SmoothingMode = 'AntiAlias'
+          $g.Clear([System.Drawing.Color]::FromArgb(255, 30, 31, 34))
+          $bg = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 88, 101, 242))
+          $g.FillEllipse($bg, 32, 32, 448, 448)
+          $fg = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(255, 35, 165, 90))
+          $g.FillEllipse($fg, 176, 176, 160, 160)
+          $bmp.Save("app-icon.png", [System.Drawing.Imaging.ImageFormat]::Png)
+          $g.Dispose()
+          $bmp.Dispose()
+          npx tauri icon app-icon.png
+
       - name: Build Windows portable EXE (no installer needed)
         working-directory: litevoice-v2/client
         run: npx tauri build --no-bundle
