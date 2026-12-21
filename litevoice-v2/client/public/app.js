@@ -31,7 +31,7 @@
       const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
       return `${proto}//${window.location.host}`;
     }
-    return "ws://localhost:8080";
+  return "wss://litevoice.onrender.com";
   }
 
   function loadSavedRooms() {
