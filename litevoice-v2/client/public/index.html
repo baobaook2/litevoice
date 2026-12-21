@@ -129,7 +129,15 @@
     <aside class="sidebar">
       <div class="sidebar-header">
         <div class="room-code-box">
-          <span id="room-type-label" class="label-sm">PHÒNG TẠM</span>
+          <div class="sidebar-top-row">
+            <span id="room-type-label" class="label-sm">PHÒNG TẠM</span>
+            <button id="close-sidebar-btn" class="icon-btn-flat sidebar-close-btn" title="Đóng danh sách" aria-label="Đóng danh sách">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" x2="6" y1="6" y2="18"/>
+                <line x1="6" x2="18" y1="6" y2="18"/>
+              </svg>
+            </button>
+          </div>
           <div id="room-title-text" class="room-title-sidebar">Phòng thoại</div>
           <div class="room-code-row">
             <strong id="room-code-text" class="room-code-val">000000</strong>
@@ -210,11 +218,17 @@
     <main class="voice-stage">
       <header class="stage-header">
         <div class="stage-title">
+          <button id="toggle-sidebar-btn" class="icon-btn-flat menu-toggle-btn" title="Đóng/mở danh sách phòng &amp; thành viên" aria-label="Menu">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="4" x2="20" y1="6" y2="6"/>
+              <line x1="4" x2="20" y1="12" y2="12"/>
+              <line x1="4" x2="20" y1="18" y2="18"/>
+            </svg>
+          </button>
           <span id="stage-room-name" class="stage-room-text">Phòng thoại</span>
           <button id="stage-code-pill" class="pill-code" title="Nhấn để copy mã phòng">#000000</button>
         </div>
         <div class="stage-actions">
-          <button id="toggle-chat-btn" class="btn btn-secondary btn-sm">Chat</button>
           <button id="leave-room-btn" class="btn btn-danger btn-sm">Rời</button>
         </div>
       </header>
@@ -235,6 +249,15 @@
 
       <div class="stage-dock-wrap">
         <div class="stage-dock">
+          <button id="toggle-chat-btn" class="dock-btn" title="Mở/Đóng Chat" aria-label="Chat">
+            <span class="dock-icon">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              </svg>
+            </span>
+            <span class="dock-label">Chat</span>
+          </button>
+
           <button id="dock-mute-btn" class="dock-btn" title="Bật/Tắt Micro">
             <span class="dock-icon" id="dock-mute-icon">
               <svg class="ic-on" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -306,8 +329,16 @@
 
     <aside id="chat-panel" class="chat-panel">
       <div class="chat-header">
-        <span class="chat-hash">#</span>
-        <span>Trò chuyện nhanh</span>
+        <div class="chat-header-title">
+          <span class="chat-hash">#</span>
+          <span>Trò chuyện nhanh</span>
+        </div>
+        <button id="close-chat-btn" class="icon-btn-flat" title="Đóng chat" aria-label="Đóng chat">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" x2="6" y1="6" y2="18"/>
+            <line x1="6" x2="18" y1="6" y2="18"/>
+          </svg>
+        </button>
       </div>
       <div id="chat-messages" class="chat-messages"></div>
       <form id="chat-form" class="chat-form">
@@ -320,6 +351,7 @@
         </button>
       </form>
     </aside>
+    <div id="drawer-backdrop" class="drawer-backdrop hidden"></div>
   </section>
 
   <!-- Modal Cài đặt -->

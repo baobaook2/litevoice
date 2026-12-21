@@ -212,6 +212,9 @@
       li.addEventListener("click", () => {
         if (state.roomCode !== r.code) {
           enterRoomFlow({ type: "join-room", roomCode: r.code });
+        } else if (isMobileLayout()) {
+          $("view-room").classList.add("sidebar-closed");
+          syncDrawerBackdrop();
         }
       });
 
@@ -957,6 +960,7 @@
             renderSavedRooms();
             renderMembers();
             showView("room");
+            setInitialRoomDrawers();
             startVadLoop();
 
             for (const p of msg.peers || []) createPeerConnection(p.peerId, true);
@@ -1206,6 +1210,34 @@
     }
   }
 
+  function isMobileLayout() {
+    return window.innerWidth <= 900;
+  }
+
+  function syncDrawerBackdrop() {
+    const room = $("view-room");
+    const backdrop = $("drawer-backdrop");
+    const sidebarOpen = !room.classList.contains("sidebar-closed");
+    const chatOpen = !room.classList.contains("chat-panel-hidden") && !room.classList.contains("chat-closed");
+    $("toggle-chat-btn").classList.toggle("active-chat", chatOpen);
+    if (isMobileLayout() && (sidebarOpen || chatOpen)) {
+      backdrop.classList.remove("hidden");
+    } else {
+      backdrop.classList.add("hidden");
+    }
+  }
+
+  function setInitialRoomDrawers() {
+    const room = $("view-room");
+    if (isMobileLayout()) {
+      room.classList.add("sidebar-closed", "chat-closed");
+    } else {
+      room.classList.remove("sidebar-closed");
+      room.classList.remove("chat-closed");
+    }
+    syncDrawerBackdrop();
+  }
+
   function bindEvents() {
     $("onboarding-form").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -1292,7 +1324,43 @@
     });
 
     $("toggle-chat-btn").addEventListener("click", () => {
-      $("view-room").classList.toggle("chat-closed");
+      const room = $("view-room");
+      const willOpen = room.classList.contains("chat-closed");
+      room.classList.toggle("chat-closed", !willOpen);
+      if (willOpen && isMobileLayout()) {
+        room.classList.add("sidebar-closed");
+      }
+      syncDrawerBackdrop();
+    });
+
+    $("close-chat-btn").addEventListener("click", () => {
+      $("view-room").classList.add("chat-closed");
+      syncDrawerBackdrop();
+    });
+
+    $("toggle-sidebar-btn").addEventListener("click", () => {
+      const room = $("view-room");
+      const willOpen = room.classList.contains("sidebar-closed");
+      room.classList.toggle("sidebar-closed", !willOpen);
+      if (willOpen && isMobileLayout()) {
+        room.classList.add("chat-closed");
+      }
+      syncDrawerBackdrop();
+    });
+
+    $("close-sidebar-btn").addEventListener("click", () => {
+      $("view-room").classList.add("sidebar-closed");
+      syncDrawerBackdrop();
+    });
+
+    $("drawer-backdrop").addEventListener("click", () => {
+      const room = $("view-room");
+      room.classList.add("sidebar-closed", "chat-closed");
+      syncDrawerBackdrop();
+    });
+
+    window.addEventListener("resize", () => {
+      if (state.roomCode) syncDrawerBackdrop();
     });
 
     $("chat-form").addEventListener("submit", (e) => {
