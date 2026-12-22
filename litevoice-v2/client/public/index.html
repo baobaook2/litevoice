@@ -408,6 +408,47 @@
           </select>
         </div>
 
+        <div class="audio-box">
+          <div class="audio-box-title">Khử tiếng ồn &amp; lọc tạp âm</div>
+
+          <div class="field">
+            <label for="setting-noise-level">Mức lọc tạp âm (quạt, gió, tiếng ồn nền)</label>
+            <select id="setting-noise-level">
+              <option value="off">Tắt lọc bổ sung</option>
+              <option value="low">Nhẹ (giữ giọng tự nhiên)</option>
+              <option value="medium">Vừa (khuyên dùng)</option>
+              <option value="high">Mạnh (môi trường rất ồn)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label for="setting-gate">Ngưỡng chặn tạp âm (Noise Gate)</label>
+              <span id="setting-gate-val" class="val-pill">35%</span>
+            </div>
+            <input id="setting-gate" type="range" min="0" max="100" step="5" value="35" />
+            <small class="muted">Tự tắt tiếng nhỏ hơn vạch trắng trên thanh test mic bên dưới.</small>
+          </div>
+
+          <div class="field">
+            <div class="label-row">
+              <label>Test Micro</label>
+              <span id="mic-test-status" class="test-status">Chưa bật</span>
+            </div>
+            <div class="mic-meter-wrap" aria-label="Thanh đo âm lượng micro">
+              <div id="mic-meter-bar" class="mic-meter-bar"></div>
+              <div id="mic-meter-gate" class="mic-meter-gate" title="Ngưỡng lọc tạp âm"></div>
+            </div>
+            <div class="mic-test-actions">
+              <button type="button" id="mic-test-btn" class="btn btn-secondary btn-sm">Bắt đầu test mic</button>
+              <label class="inline-check">
+                <input type="checkbox" id="mic-test-loopback" />
+                <span>Nghe thử giọng mình (nên đeo tai nghe)</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
         <div class="field">
           <label for="setting-server">Địa chỉ Signaling Server</label>
           <input id="setting-server" type="text" placeholder="wss://litevoice.onrender.com" />

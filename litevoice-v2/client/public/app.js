@@ -9,7 +9,9 @@
     speakerVol: "litevoice_speaker_vol",
     mode: "litevoice_mode",
     serverUrl: "litevoice_server_url",
-    savedRooms: "litevoice_saved_rooms"
+    savedRooms: "litevoice_saved_rooms",
+    noiseLevel: "litevoice_noise_level",
+    noiseGate: "litevoice_noise_gate"
   };
 
   const ICE_CONFIG = {
@@ -57,6 +59,8 @@
     mode: localStorage.getItem(STORAGE_KEYS.mode) || "open",
     serverUrl: getDefaultServerUrl(),
     savedRooms: loadSavedRooms(),
+    noiseLevel: localStorage.getItem(STORAGE_KEYS.noiseLevel) || "medium",
+    noiseGate: Number(localStorage.getItem(STORAGE_KEYS.noiseGate) ?? 35),
 
     ws: null,
     selfId: null,
@@ -71,6 +75,16 @@
     processedStream: null,
     audioCtx: null,
     micGainNode: null,
+    highpassNode: null,
+    lowpassNode: null,
+    gateGainNode: null,
+    gateTimer: null,
+    gateOpenUntil: 0,
+
+    micTestActive: false,
+    micTestOwnsMic: false,
+    micTestLoopbackEl: null,
+    micTestTimer: null,
 
     members: new Map(),
     peers: new Map(),
@@ -270,15 +284,63 @@
     return state.audioCtx;
   }
 
+  const NOISE_PROFILES = {
+    off:    { hp: 20,  lp: 20000, ns: false, agc: false },
+    low:    { hp: 85,  lp: 12000, ns: true,  agc: true },
+    medium: { hp: 120, lp: 9000,  ns: true,  agc: true },
+    high:   { hp: 165, lp: 6800,  ns: true,  agc: true }
+  };
+
+  function getNoiseGateThreshold() {
+    // Ánh xạ slider 0..100% -> ngưỡng RMS 0..0.09
+    return (Math.max(0, Math.min(100, state.noiseGate)) / 100) * 0.09;
+  }
+
+  function applyNoiseProfileNodes() {
+    const profile = NOISE_PROFILES[state.noiseLevel] || NOISE_PROFILES.medium;
+    if (state.highpassNode) state.highpassNode.frequency.value = profile.hp;
+    if (state.lowpassNode) state.lowpassNode.frequency.value = profile.lp;
+  }
+
+  function startNoiseGateLoop() {
+    stopNoiseGateLoop();
+    state.gateTimer = setInterval(() => {
+      if (!state.selfAnalyser || !state.selfDataArray || !state.gateGainNode) return;
+      const rms = calcRms(state.selfAnalyser, state.selfDataArray);
+      const threshold = getNoiseGateThreshold();
+      const now = performance.now();
+
+      if (threshold <= 0.001 || rms >= threshold) {
+        state.gateOpenUntil = now + 180; // giữ mở thêm 180ms để không cụt đuôi câu
+      }
+
+      const target = now <= state.gateOpenUntil ? 1.0 : 0.0;
+      const currentTime = state.audioCtx ? state.audioCtx.currentTime : 0;
+      if (state.audioCtx) {
+        state.gateGainNode.gain.setTargetAtTime(target, currentTime, target > 0 ? 0.01 : 0.06);
+      } else {
+        state.gateGainNode.gain.value = target;
+      }
+    }, 30);
+  }
+
+  function stopNoiseGateLoop() {
+    if (state.gateTimer) {
+      clearInterval(state.gateTimer);
+      state.gateTimer = null;
+    }
+  }
+
   async function initMicrophone() {
     stopMicrophone();
+    const profile = NOISE_PROFILES[state.noiseLevel] || NOISE_PROFILES.medium;
 
     const constraints = {
       video: false,
       audio: {
         echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true,
+        noiseSuppression: profile.ns,
+        autoGainControl: profile.agc,
         ...(state.micId ? { deviceId: { exact: state.micId } } : {})
       }
     };
@@ -288,40 +350,189 @@
     } catch {
       state.rawStream = await navigator.mediaDevices.getUserMedia({
         video: false,
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: profile.ns,
+          autoGainControl: profile.agc
+        }
       });
     }
 
     const ctx = await ensureAudioContext();
     const src = ctx.createMediaStreamSource(state.rawStream);
+
+    const hp = ctx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.value = profile.hp;
+    hp.Q.value = 0.7;
+
+    const lp = ctx.createBiquadFilter();
+    lp.type = "lowpass";
+    lp.frequency.value = profile.lp;
+    lp.Q.value = 0.7;
+
     const gainNode = ctx.createGain();
     gainNode.gain.value = state.micVol / 100;
 
-    const dest = ctx.createMediaStreamDestination();
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 256;
 
-    src.connect(gainNode);
-    gainNode.connect(dest);
-    gainNode.connect(analyser);
+    const gateGain = ctx.createGain();
+    gateGain.gain.value = 1.0;
 
+    const dest = ctx.createMediaStreamDestination();
+
+    // Chuỗi xử lý: Mic -> High-pass -> Low-pass -> Mic Gain -> Analyser -> Noise Gate -> WebRTC
+    src.connect(hp);
+    hp.connect(lp);
+    lp.connect(gainNode);
+    gainNode.connect(analyser);
+    gainNode.connect(gateGain);
+    gateGain.connect(dest);
+
+    state.highpassNode = hp;
+    state.lowpassNode = lp;
     state.micGainNode = gainNode;
+    state.gateGainNode = gateGain;
     state.processedStream = dest.stream;
     state.selfAnalyser = analyser;
     state.selfDataArray = new Uint8Array(analyser.frequencyBinCount);
 
+    startNoiseGateLoop();
     applyMicEnabled();
   }
 
   function stopMicrophone() {
+    stopNoiseGateLoop();
     if (state.rawStream) {
       state.rawStream.getTracks().forEach((t) => t.stop());
       state.rawStream = null;
     }
     state.processedStream = null;
     state.micGainNode = null;
+    state.highpassNode = null;
+    state.lowpassNode = null;
+    state.gateGainNode = null;
     state.selfAnalyser = null;
     state.selfDataArray = null;
+  }
+
+  function updateGateMarkerUI() {
+    const val = Number($("setting-gate").value);
+    $("setting-gate-val").textContent = `${val}%`;
+    const marker = $("mic-meter-gate");
+    if (marker) marker.style.left = `${Math.min(100, val)}%`;
+  }
+
+  function setMicTestLoopback(enabled) {
+    if (!enabled || !state.processedStream) {
+      if (state.micTestLoopbackEl) {
+        state.micTestLoopbackEl.srcObject = null;
+        state.micTestLoopbackEl.remove();
+        state.micTestLoopbackEl = null;
+      }
+      return;
+    }
+    if (!state.micTestLoopbackEl) {
+      const el = document.createElement("audio");
+      el.autoplay = true;
+      el.playsInline = true;
+      el.volume = Math.max(0, Math.min(1, state.speakerVol / 100));
+      if (state.speakerId && typeof el.setSinkId === "function") {
+        el.setSinkId(state.speakerId).catch(() => {});
+      }
+      $("remote-audios").appendChild(el);
+      state.micTestLoopbackEl = el;
+    }
+    state.micTestLoopbackEl.srcObject = state.processedStream;
+    state.micTestLoopbackEl.play().catch(() => {});
+  }
+
+  async function startMicTest() {
+    if (state.micTestActive) return stopMicTest();
+
+    // Tạm áp dụng thông số đang chọn trong modal để test đúng ngay lập tức
+    state.micId = $("setting-mic").value;
+    state.noiseLevel = $("setting-noise-level").value;
+    state.noiseGate = Number($("setting-gate").value);
+    state.micVol = Number($("setting-mic-vol").value);
+
+    const statusEl = $("mic-test-status");
+    const btn = $("mic-test-btn");
+    btn.disabled = true;
+
+    try {
+      if (!state.rawStream) {
+        await initMicrophone();
+        state.micTestOwnsMic = true;
+      } else {
+        applyNoiseProfileNodes();
+        if (state.micGainNode) state.micGainNode.gain.value = state.micVol / 100;
+        state.micTestOwnsMic = false;
+      }
+
+      state.micTestActive = true;
+      btn.textContent = "Dừng test";
+      btn.classList.remove("btn-secondary");
+      btn.classList.add("btn-danger");
+      statusEl.textContent = "Đang nghe mic...";
+      statusEl.classList.add("active");
+
+      setMicTestLoopback($("mic-test-loopback").checked);
+
+      state.micTestTimer = setInterval(() => {
+        if (!state.selfAnalyser || !state.selfDataArray) return;
+        const rms = calcRms(state.selfAnalyser, state.selfDataArray);
+        const pct = Math.min(100, Math.round((rms / 0.09) * 100));
+        const gatePct = Number($("setting-gate").value);
+        const bar = $("mic-meter-bar");
+        if (bar) {
+          bar.style.width = `${pct}%`;
+          bar.classList.toggle("open", pct >= gatePct || gatePct === 0);
+        }
+        statusEl.textContent = pct >= gatePct && pct > 0 ? "Đang thu giọng nói" : "Đã chặn tạp âm nền";
+      }, 50);
+    } catch {
+      statusEl.textContent = "Không mở được mic";
+      statusEl.classList.remove("active");
+      showToast("Vui lòng cấp quyền Micro để test.");
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function stopMicTest() {
+    if (state.micTestTimer) {
+      clearInterval(state.micTestTimer);
+      state.micTestTimer = null;
+    }
+    setMicTestLoopback(false);
+    $("mic-test-loopback").checked = false;
+
+    const bar = $("mic-meter-bar");
+    if (bar) {
+      bar.style.width = "0%";
+      bar.classList.remove("open");
+    }
+
+    const btn = $("mic-test-btn");
+    if (btn) {
+      btn.textContent = "Bắt đầu test mic";
+      btn.classList.remove("btn-danger");
+      btn.classList.add("btn-secondary");
+    }
+
+    const statusEl = $("mic-test-status");
+    if (statusEl) {
+      statusEl.textContent = "Chưa bật";
+      statusEl.classList.remove("active");
+    }
+
+    if (state.micTestOwnsMic && !state.roomCode) {
+      stopMicrophone();
+    }
+    state.micTestOwnsMic = false;
+    state.micTestActive = false;
   }
 
   function isTxEnabled() {
@@ -1120,12 +1331,16 @@
     $("setting-spk-vol").value = String(state.speakerVol);
     $("setting-spk-vol-val").textContent = `${state.speakerVol}%`;
     $("setting-mode").value = state.mode;
+    $("setting-noise-level").value = state.noiseLevel;
+    $("setting-gate").value = String(state.noiseGate);
+    updateGateMarkerUI();
     $("setting-server").value = state.serverUrl;
     await populateDeviceSelects();
     $("settings-modal").classList.remove("hidden");
   }
 
   function closeSettings() {
+    stopMicTest();
     $("settings-modal").classList.add("hidden");
   }
 
@@ -1134,8 +1349,11 @@
     const newName = $("setting-name").value.trim().slice(0, 32);
     if (!newName) return;
 
+    stopMicTest();
+
     const prevName = state.name;
     const prevMicId = state.micId;
+    const prevNoise = state.noiseLevel;
     const prevServer = state.serverUrl;
 
     state.name = newName;
@@ -1144,6 +1362,8 @@
     state.micVol = Number($("setting-mic-vol").value);
     state.speakerVol = Number($("setting-spk-vol").value);
     state.mode = $("setting-mode").value;
+    state.noiseLevel = $("setting-noise-level").value;
+    state.noiseGate = Number($("setting-gate").value);
     state.serverUrl = $("setting-server").value.trim() || getDefaultServerUrl();
 
     localStorage.setItem(STORAGE_KEYS.name, state.name);
@@ -1152,9 +1372,12 @@
     localStorage.setItem(STORAGE_KEYS.micVol, String(state.micVol));
     localStorage.setItem(STORAGE_KEYS.speakerVol, String(state.speakerVol));
     localStorage.setItem(STORAGE_KEYS.mode, state.mode);
+    localStorage.setItem(STORAGE_KEYS.noiseLevel, state.noiseLevel);
+    localStorage.setItem(STORAGE_KEYS.noiseGate, String(state.noiseGate));
     localStorage.setItem(STORAGE_KEYS.serverUrl, state.serverUrl);
 
     if (state.micGainNode) state.micGainNode.gain.value = state.micVol / 100;
+    applyNoiseProfileNodes();
     applySpeakerSettings();
     applyMicEnabled();
     updateHeaderUser();
@@ -1167,7 +1390,7 @@
       }
     }
 
-    if (state.roomCode && prevMicId !== state.micId) {
+    if (state.roomCode && (prevMicId !== state.micId || prevNoise !== state.noiseLevel)) {
       try {
         await initMicrophone();
         const newTrack = state.processedStream?.getAudioTracks()[0];
@@ -1321,6 +1544,23 @@
     });
     $("setting-spk-vol").addEventListener("input", (e) => {
       $("setting-spk-vol-val").textContent = `${e.target.value}%`;
+    });
+    $("setting-gate").addEventListener("input", () => {
+      state.noiseGate = Number($("setting-gate").value);
+      updateGateMarkerUI();
+    });
+    $("setting-noise-level").addEventListener("change", () => {
+      state.noiseLevel = $("setting-noise-level").value;
+      applyNoiseProfileNodes();
+    });
+    $("setting-mic-vol").addEventListener("input", () => {
+      if (state.micTestActive && state.micGainNode) {
+        state.micGainNode.gain.value = Number($("setting-mic-vol").value) / 100;
+      }
+    });
+    $("mic-test-btn").addEventListener("click", startMicTest);
+    $("mic-test-loopback").addEventListener("change", (e) => {
+      if (state.micTestActive) setMicTestLoopback(e.target.checked);
     });
 
     $("toggle-chat-btn").addEventListener("click", () => {

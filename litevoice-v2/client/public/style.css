@@ -870,3 +870,73 @@ input[type="range"] { width: 100%; accent-color: var(--accent); cursor: pointer;
   }
   .dock-label { display: none; }
 }
+
+/* Noise Filter & Mic Test inside Settings */
+.audio-box {
+  background: var(--bg-deep);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.audio-box-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-main);
+  letter-spacing: 0.3px;
+}
+.mic-meter-wrap {
+  position: relative;
+  width: 100%;
+  height: 12px;
+  background: #141518;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid var(--border-soft);
+}
+.mic-meter-bar {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: #6d747e;
+  transition: width 0.06s linear, background-color 0.08s linear;
+}
+.mic-meter-bar.open {
+  background: var(--green);
+}
+.mic-meter-gate {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 20%;
+  width: 2px;
+  background: rgba(255, 255, 255, 0.85);
+  pointer-events: none;
+}
+.mic-test-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.inline-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+.inline-check input { accent-color: var(--accent); cursor: pointer; }
+.test-status {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.test-status.active { color: #6be099; }
